@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Souffle</title>
+<style>
+/* VOICE: calme, bref, sans culpabilité ni gamification.
+   IDEA: une marée. Le cercle monte et descend avec la respiration.
+   PICTURE: le grand cercle de respiration, plein écran pendant la pratique.
+   COLOUR and TYPE: bleu océan dominant, sable en soutien, corail en accent. Outfit + Nunito Sans.
+   LAYOUT: application mobile, une colonne, barre d'onglets en bas. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0d131a);--ink:light-dark(#17222e,#e9eef3);--mute:light-dark(#5b6876,#9aa7b4);
+--sea:light-dark(#2f5d8a,#1f4568);--sea-ink:#ffffff;--sand:light-dark(#f4ead8,#1c2530);--line:light-dark(#e3e8ee,#24303c);
+--coral:#ff8a65;--card:light-dark(#f6f8fa,#141c25)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,system-ui,sans-serif;line-height:1.1;text-wrap:balance;margin:0}
+h1{font-size:34px}h2{font-size:22px}h3{font-size:17px}
+.wrap{max-width:560px;margin:0 auto;padding:0 18px 110px}
+.hero{background:var(--sea);color:var(--sea-ink);padding:28px 18px 30px;margin:0 -18px 22px;border-radius:0 0 28px 28px}
+.hero p{margin:8px 0 0;opacity:.85}
+.levels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:20px}
+.lv{min-height:64px;border:0;border-radius:16px;font:600 15px "Nunito Sans",sans-serif;color:#17222e;cursor:pointer;padding:8px}
+.lv:focus-visible,button:focus-visible,a:focus-visible,textarea:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.sits{display:grid;gap:10px;margin:14px 0}
+.chip{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:52px;padding:12px 16px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);font:600 16px "Nunito Sans",sans-serif;text-align:left;cursor:pointer}
+.chip small{color:var(--mute);font-weight:400;white-space:nowrap}
+.btn{min-height:48px;padding:0 22px;border:0;border-radius:999px;background:var(--coral);color:#17222e;font:700 16px "Nunito Sans",sans-serif;cursor:pointer}
+.btn.ghost{background:transparent;color:inherit;border:1px solid currentColor}
+.link{background:none;border:0;color:var(--mute);font:600 15px "Nunito Sans",sans-serif;text-decoration:underline;cursor:pointer;min-height:44px}
+.cat{margin:26px 0 10px;color:var(--mute);font-size:14px;font-weight:700}
+.card{background:var(--card);border-radius:16px;padding:16px;margin:10px 0;border:1px solid var(--line)}
+.card p{margin:6px 0 0;color:var(--mute);font-size:15px}
+.note{font-size:13px;color:var(--mute);margin-top:28px}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:4px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line);z-index:5}
+nav.tabs a{flex:1;max-width:180px;text-align:center;padding:12px 2px;font-size:14px;border-radius:12px;color:var(--mute);text-decoration:none;font-weight:700}
+nav.tabs a[aria-current=page]{background:var(--sand);color:var(--ink)}
+.view{display:none}.view.on{display:block}
+/* pratique */
+#run{position:fixed;inset:0;background:var(--sea);color:#fff;display:none;flex-direction:column;align-items:center;justify-content:space-between;padding:24px 20px calc(24px + env(safe-area-inset-bottom));z-index:10;text-align:center}
+#run.on{display:flex}
+#run .top{width:100%;max-width:520px}
+.bar{height:4px;background:rgba(255,255,255,.2);border-radius:4px;margin-top:14px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--coral);transition:width 1s linear}
+.stage{position:relative;width:min(78vw,340px);aspect-ratio:1;display:grid;place-items:center}
+.orb{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 40% 35%,#ffd2c2,var(--coral) 60%,#e8704d);box-shadow:0 0 0 18px rgba(255,255,255,.07),0 0 0 40px rgba(255,255,255,.04);transform:scale(.45);transition:transform 1s ease-in-out}
+.ring{position:absolute;inset:0;border-radius:50%;border:2px dashed rgba(255,255,255,.35)}
+.say{position:relative;font:700 26px Outfit,sans-serif;color:#17222e;max-width:70%}
+.count{position:relative;display:block;font-size:44px;line-height:1}
+.steptext{font:600 22px/1.35 Outfit,sans-serif;max-width:480px;margin:auto 0}
+.after .levels .lv{min-height:56px}
+textarea{width:100%;min-height:70px;font:16px "Nunito Sans",sans-serif;border-radius:12px;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.1);color:#fff;padding:10px;margin-top:14px}
+/* carnet */
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0}
+.stat{background:var(--sand);border-radius:16px;padding:14px}.stat b{display:block;font:700 30px Outfit,sans-serif}.stat span{font-size:14px;color:var(--mute)}
+.hrow{display:grid;grid-template-columns:7.5em minmax(0,1fr) 2em;align-items:center;gap:10px;margin:8px 0;font-size:15px}
+.hrow .tr{height:14px;background:var(--line);border-radius:7px;overflow:hidden}.hrow .tr i{display:block;height:100%;background:var(--coral)}
+.hrow em{font-style:normal;text-align:right;color:var(--mute)}
+.ep{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;padding:14px 0;border-bottom:1px solid var(--line)}
+.ep .when{font-weight:700}.ep .what{color:var(--mute);font-size:15px}.ep .lvls{white-space:nowrap;font-weight:700;text-align:right}
+.ep .txt{grid-column:1/-1;font-size:15px;margin:0}
+.del{background:none;border:0;color:var(--mute);font:600 14px "Nunito Sans",sans-serif;cursor:pointer;padding:6px 0;min-height:36px;text-align:left}
+.del.sure{color:#d6453a}
+.status{font-size:13px;color:var(--mute);margin:6px 0 0}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.seg button{min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 15px "Nunito Sans",sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--sea);color:#fff;border-color:var(--sea)}
+.ok{color:#2e7d4f;font-weight:700}.ko{color:#c0442f;font-weight:700}
+.verd{display:flex;gap:8px;grid-column:1/-1;flex-wrap:wrap}
+.verd button{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 14px "Nunito Sans",sans-serif;cursor:pointer}
+.verd button[aria-pressed=true]{background:var(--sand);border-color:var(--coral)}
+@media(prefers-reduced-motion:reduce){.orb,.bar i{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section class="view" id="v-maintenant">
+    <div class="hero">
+      <h1>Là, maintenant&nbsp;?</h1>
+      <p>Un geste suffit. Souffle te propose la bonne pratique tout de suite.</p>
+      <div class="levels" id="lvNow"></div>
+    </div>
+    <div id="sitBox" hidden>
+      <h2>Qu'est-ce qui se passe&nbsp;?</h2>
+      <div class="sits" id="sits"></div>
+      <button class="link" id="sitSkip">Je ne sais pas, propose-moi quelque chose</button>
+    </div>
+    <div id="propBox" hidden>
+      <h2>Essaie ceci</h2>
+      <div class="card" id="propCard"></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+        <button class="btn" id="propGo">Commencer</button>
+        <button class="link" id="propOther">Autre chose</button>
+      </div>
+    </div>
+    <p class="note">Pas de séries à tenir, pas de rappels, pas de reproche si tu n'ouvres pas l'application pendant une semaine. Ce n'est pas un outil médical.</p>
+  </section>
+
+  <section class="view" id="v-pratiques">
+    <div class="hero"><h1>Pratiques</h1><p>De 30 secondes à 5 minutes. Respiration, corps, esprit.</p></div>
+    <div id="lib"></div>
+  </section>
+
+  <section class="view" id="v-carnet">
+    <div class="hero"><h1>Carnet</h1><p>Quand le stress monte, et quand il redescend.</p></div>
+    <p class="status" id="status"></p>
+    <div id="carnet"></div>
+  </section>
+
+  <section class="view" id="v-detection">
+    <div class="hero"><h1>Détection</h1><p>Souffle observe l'usage de ton téléphone et te propose une pratique quand il s'agite. Rien ne quitte le téléphone.</p></div>
+    <div id="det"></div>
+  </section>
+</div>
+
+<nav class="tabs" aria-label="Sections">
+  <a href="#maintenant" data-v="maintenant">Maintenant</a>
+  <a href="#pratiques" data-v="pratiques">Pratiques</a>
+  <a href="#carnet" data-v="carnet">Carnet</a>
+  <a href="#detection" data-v="detection" id="tabDet" hidden>Détection</a>
+</nav>
+
+<div id="run" role="dialog" aria-modal="true" aria-label="Pratique en cours">
+  <div class="top"><h2 id="runName"></h2><div class="bar"><i id="runBar"></i></div></div>
+  <div id="runBody" style="display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;width:100%"></div>
+  <div id="runFoot"><button class="btn ghost" id="runStop">Arrêter</button></div>
+</div>
+
+<script>
+{
+const LEVELS=[
+ {n:'Calme',c:'#cfe3f5'},{n:'Léger',c:'#dbe8d0'},{n:'Tendu',c:'#f6e3b4'},
+ {n:'Stressé',c:'#fcc9a6'},{n:'Très stressé',c:'#ffab8c'},{n:'Débordé',c:'#ff8a65'}];
+
+const B=(t,s,to)=>({t,s,to});
+const TECH=[
+ {id:'soupir',cat:'Respiration',name:'Soupir physiologique',dur:'30 s',kind:'breath',cycles:3,
+  desc:'Deux inspirations par le nez, la seconde plus courte, puis une longue expiration par la bouche.',
+  ph:[B('Inspire',2,.85),B('Encore un peu',1,1),B('Expire lentement',6,.45)]},
+ {id:'carree',cat:'Respiration',name:'Respiration carrée',dur:'1 min',kind:'breath',cycles:4,
+  desc:'Quatre temps égaux : inspirer, retenir, expirer, retenir.',
+  ph:[B('Inspire',4,1),B('Retiens',4,1),B('Expire',4,.45),B('Retiens',4,.45)]},
+ {id:'longue',cat:'Respiration',name:'Expiration longue',dur:'1 min',kind:'breath',cycles:5,
+  desc:"L'expiration dure deux fois plus longtemps que l'inspiration.",
+  ph:[B('Inspire',4,1),B('Expire',8,.45)]},
+ {id:'478',cat:'Respiration',name:'Respiration 4-7-8',dur:'1 min 15',kind:'breath',cycles:4,
+  desc:'Inspirer sur 4, retenir sur 7, expirer sur 8. Pratique du soir.',
+  ph:[B('Inspire',4,1),B('Retiens',7,1),B('Expire',8,.45)]},
+ {id:'coherence',cat:'Respiration',name:'Respiration lente 5-5',dur:'5 min',kind:'breath',cycles:30,
+  desc:'Cinq secondes pour inspirer, cinq pour expirer. Six respirations par minute.',
+  ph:[B('Inspire',5,1),B('Expire',5,.45)]},
+ {id:'muscles',cat:'Corps',name:'Relâchement express',dur:'2 min',kind:'steps',
+  desc:'Contracter une zone quelques secondes, puis la relâcher complètement.',
+  st:[['Serre les poings fort.',5],['Relâche. Sens la différence.',8],['Monte les épaules vers les oreilles.',5],['Laisse-les tomber.',8],['Plisse tout le visage.',5],['Relâche le front, la mâchoire.',8],['Contracte le ventre.',5],['Relâche.',8],['Tends les jambes, pointes de pied vers toi.',5],['Relâche tout le corps.',10]]},
+ {id:'nuque',cat:'Corps',name:'Nuque et épaules',dur:'1 min',kind:'steps',
+  desc:'Quelques mouvements lents pour défaire la tension du haut du corps.',
+  st:[["Penche doucement la tête vers l'épaule droite.",10],['Puis vers la gauche.',10],['Roule les épaules vers l\'arrière, lentement.',12],['Puis vers l\'avant.',12],['Laisse les bras pendre, respire.',10]]},
+ {id:'ancrage',cat:'Esprit',name:'Ancrage 5-4-3-2-1',dur:'2 min',kind:'steps',
+  desc:'Revenir au présent par les sens quand les pensées tournent.',
+  st:[['Nomme 5 choses que tu vois.',null],['4 choses que tu peux toucher.',null],['3 sons que tu entends.',null],['2 odeurs.',null],['1 goût dans ta bouche.',null]]},
+ {id:'nommer',cat:'Esprit',name:'Mettre un mot dessus',dur:'1 min',kind:'steps',
+  desc:'Dire précisément ce qui se passe, sans juger.',
+  st:[["Qu'est-ce qui m'a stressé, là, à l'instant ?",null],['Où est-ce que je le sens dans le corps ?',null],['Ce que je ressens, en un mot.',null],['Est-ce que je peux y faire quelque chose maintenant ? Si non, je le laisse de côté pour l\'instant.',null]]}
+];
+const T=id=>TECH.find(t=>t.id===id);
+const SITS=[
+ {id:'rdv',t:'Avant un appel, un rendez-vous',p:'carree'},
+ {id:'enerve',t:'Énervé, à cran',p:'soupir'},
+ {id:'pensees',t:'Les pensées tournent en boucle',p:'ancrage'},
+ {id:'corps',t:'Tension dans le corps',p:'muscles'},
+ {id:'sommeil',t:"Je n'arrive pas à dormir",p:'478'},
+ {id:'ecran',t:"Trop d'écran, la tête pleine",p:'nuque'}];
+const ALT={soupir:'longue',carree:'soupir',ancrage:'nommer',muscles:'nuque',478:'longue',nuque:'coherence',longue:'coherence',coherence:'carree',nommer:'ancrage'};
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const durTxt=t=>t.dur;
+const A=window.Android||null;
+const vib=ms=>{try{A?A.vibrate(ms):navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
+const J=(s,d)=>{try{return JSON.parse(s)}catch(e){return d}};
+
+/* ---------- navigation ---------- */
+const VIEWS=['maintenant','pratiques','carnet','detection'];
+if(A)$('#tabDet').hidden=false;
+function show(){
+  const h=location.hash.slice(1);const v=VIEWS.includes(h)?h:'maintenant';
+  VIEWS.forEach(x=>{$('#v-'+x).classList.toggle('on',x===v)});
+  document.querySelectorAll('nav.tabs a').forEach(a=>{if(a.dataset.v===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  if(v==='carnet')renderCarnet();
+  if(v==='detection')renderDet();
+  window.scrollTo(0,0);
+}
+addEventListener('hashchange',show);
+
+/* ---------- check-in ---------- */
+let flow={before:null,sit:null,tech:null};
+function lvButtons(el,onPick){
+  el.innerHTML=LEVELS.map((l,i)=>`<button class="lv" data-i="${i}" style="background:${l.c}">${l.n}</button>`).join('');
+  el.querySelectorAll('.lv').forEach(b=>b.addEventListener('click',()=>onPick(+b.dataset.i)));
+}
+lvButtons($('#lvNow'),i=>{
+  flow={before:i,sit:null,tech:null};
+  if(i<=1){propose(i===0?'coherence':'longue');return}
+  $('#sitBox').hidden=false;$('#propBox').hidden=true;
+  $('#sitBox').scrollIntoView({behavior:'smooth',block:'start'});
+});
+$('#sits').innerHTML=SITS.map(s=>`<button class="chip" data-s="${s.id}">${esc(s.t)}<small>${esc(T(s.p).dur)}</small></button>`).join('');
+$('#sits').querySelectorAll('.chip').forEach(b=>b.addEventListener('click',()=>{
+  const s=SITS.find(x=>x.id===b.dataset.s);flow.sit=s.t;propose(s.p)}));
+$('#sitSkip').addEventListener('click',()=>{flow.sit=null;propose(flow.before>=4?'soupir':'longue')});
+function propose(id){
+  flow.tech=id;const t=T(id);
+  $('#propCard').innerHTML=`<h3>${esc(t.name)} · ${esc(t.dur)}</h3><p>${esc(t.desc)}</p>`;
+  $('#propBox').hidden=false;$('#propBox').scrollIntoView({behavior:'smooth',block:'start'});
+}
+$('#propGo').addEventListener('click',()=>startRun(T(flow.tech),true));
+$('#propOther').addEventListener('click',()=>propose(ALT[flow.tech]||'carree'));
+
+/* ---------- bibliothèque ---------- */
+$('#lib').innerHTML=['Respiration','Corps','Esprit'].map(c=>`<h3 class="cat">${c}</h3>`+
+  TECH.filter(t=>t.cat===c).map(t=>`<button class="chip" data-t="${t.id}" style="margin:8px 0">${esc(t.name)}<small>${esc(t.dur)}</small></button>`).join('')).join('');
+$('#lib').querySelectorAll('.chip').forEach(b=>b.addEventListener('click',()=>{flow={before:null,sit:null,tech:b.dataset.t};startRun(T(b.dataset.t),false)}));
+
+/* ---------- moteur de pratique ---------- */
+let timers=[],running=null;
+function clearT(){timers.forEach(clearTimeout);timers=[]}
+function totalSec(t){return t.kind==='breath'?t.cycles*t.ph.reduce((a,p)=>a+p.s,0):t.st.reduce((a,s)=>a+(s[1]||0),0)}
+function startRun(t,fromCheck,alertId){
+  if(running)finishSilently();
+  running={t,fromCheck,alert:alertId||null,start:Date.now()};
+  $('#runName').textContent=t.name;$('#runBar').style.width='0';
+  $('#runFoot').innerHTML='<button class="btn ghost" id="runStop">Arrêter</button>';
+  $('#runStop').addEventListener('click',()=>finish(true));
+  $('#run').classList.add('on');
+  t.kind==='breath'?runBreath(t):runSteps(t);
+}
+function runBreath(t){
+  $('#runBody').innerHTML='<div class="stage"><div class="ring"></div><div class="orb" id="orb"></div><div class="say"><span id="phase">Prépare-toi</span><span class="count" id="cnt"></span></div></div>';
+  const orb=$('#orb'),tot=totalSec(t);let el=0;
+  const seq=[];for(let c=0;c<t.cycles;c++)t.ph.forEach(p=>seq.push(p));
+  let k=0;
+  const step=()=>{
+    if(k>=seq.length){finish(false);return}
+    const p=seq[k++];$('#phase').textContent=p.t;orb.style.transitionDuration=p.s+'s';orb.style.transform=`scale(${p.to})`;vib(30);
+    for(let s=0;s<p.s;s++)timers.push(setTimeout(()=>{$('#cnt').textContent=p.s-s;el++;$('#runBar').style.width=Math.min(100,el/tot*100)+'%'},s*1000));
+    timers.push(setTimeout(step,p.s*1000));
+  };
+  timers.push(setTimeout(step,1500));
+}
+function runSteps(t){
+  let k=0;const tot=t.st.length;
+  const step=()=>{
+    clearT();
+    if(k>=tot){finish(false);return}
+    const [txt,sec]=t.st[k++];$('#runBar').style.width=(k-1)/tot*100+'%';
+    $('#runBody').innerHTML=`<p class="steptext">${esc(txt)}</p><p id="scnt" style="font:700 40px Outfit,sans-serif;margin:10px 0"></p>`+(sec?'':'<button class="btn" id="next">Suivant</button>');
+    vib(30);
+    if(sec){for(let s=0;s<sec;s++)timers.push(setTimeout(()=>{const e=$('#scnt');if(e)e.textContent=sec-s},s*1000));timers.push(setTimeout(step,sec*1000))}
+    else $('#next').addEventListener('click',step);
+  };
+  step();
+}
+function finish(stopped){
+  clearT();if(!running)return;
+  const {t,fromCheck,alert}=running;$('#runBar').style.width='100%';
+  const askAlert=alert&&A?`<p style="margin:0 0 6px">L'alerte tombait juste&nbsp;?</p><div class="verd" id="verd" style="justify-content:center;margin-bottom:18px"><button data-v="juste">Oui, j'étais stressé</button><button data-v="faux">Non, pas vraiment</button></div>`:'';
+  $('#runBody').innerHTML=`<div class="after" style="width:100%;max-width:480px">${askAlert}<h2>${stopped?'Arrêté.':'Voilà.'} Et maintenant&nbsp;?</h2><div class="levels" id="lvAfter"></div><textarea id="noteIn" placeholder="Une note, si tu veux (facultatif)"></textarea></div>`;
+  if(askAlert)$('#verd').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{
+    try{A.rateAlert(alert,b.dataset.v)}catch(e){}
+    $('#verd').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));
+    b.style.color='#17222e'}));
+  $('#runFoot').innerHTML='<button class="link" id="skipSave" style="color:#fff">Ne rien noter</button>';
+  $('#skipSave').addEventListener('click',closeRun);
+  lvButtons($('#lvAfter'),async i=>{
+    const ep={id:'e'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),ts:Date.now(),
+      avant:fromCheck?flow.before:null,apres:i,situation:fromCheck?flow.sit:(alert?'Après une alerte':null),technique:t.id,note:($('#noteIn').value||'').slice(0,500)};
+    await saveEp(ep);closeRun();
+  });
+}
+function closeRun(){running=null;clearT();$('#run').classList.remove('on');$('#sitBox').hidden=true;$('#propBox').hidden=true;flow={before:null,sit:null,tech:null}}
+function finishSilently(){running=null;clearT()}
+/* retour Android : ferme la pratique en cours au lieu de quitter */
+window.souffleBack=()=>{if($('#run').classList.contains('on')){closeRun();return true}if(location.hash&&location.hash!=='#maintenant'){location.hash='#maintenant';return true}return false};
+/* ouverture depuis une notification */
+function checkLaunch(){
+  if(!A)return;const l=J(A.consumeLaunch(),{});
+  if(l.tech&&T(l.tech)){location.hash='#maintenant';flow={before:null,sit:null,tech:l.tech};startRun(T(l.tech),false,l.alert||null)}
+}
+window.souffleResume=()=>{checkLaunch();const h=location.hash.slice(1);if(h==='detection')renderDet();if(h==='carnet')renderCarnet()};
+
+/* ---------- stockage (sur le téléphone uniquement) ---------- */
+let EPS=[];
+const LK='souffle-episodes';
+function loadLocal(){try{EPS=JSON.parse(localStorage.getItem(LK)||'[]')}catch(e){EPS=[]}}
+function saveLocal(){try{localStorage.setItem(LK,JSON.stringify(EPS))}catch(e){}}
+async function saveEp(ep){EPS=[ep,...EPS];saveLocal();renderCarnet()}
+async function delEp(id){EPS=EPS.filter(e=>e.id!==id);saveLocal();renderCarnet()}
+function setStatus(t){$('#status').textContent=t}
+loadLocal();
+
+/* ---------- carnet ---------- */
+const BANDS=[['Matin','6 h - 12 h',h=>h>=6&&h<12],['Après-midi','12 h - 18 h',h=>h>=12&&h<18],['Soir','18 h - 23 h',h=>h>=18&&h<23],['Nuit','23 h - 6 h',h=>h>=23||h<6]];
+const fmt=ts=>new Date(ts).toLocaleString('fr-FR',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+let armed=null;
+function renderCarnet(){
+  const box=$('#carnet');if(!box)return;
+  const AL=A?J(A.alerts(),[]).filter(x=>!x.test):[];
+  if(!EPS.length&&!AL.length){box.innerHTML='<div class="card"><h3>Rien pour l\'instant</h3><p>Chaque fois que tu fais une pratique, Souffle note ton état avant et après. Les alertes de détection apparaîtront aussi ici. Au bout de quelques jours, tu verras à quels moments le stress monte.</p></div>';return}
+  const week=EPS.filter(e=>e.ts>Date.now()-7*864e5).length;
+  const both=EPS.filter(e=>e.avant!=null&&e.apres!=null);
+  const drop=both.length?both.reduce((a,e)=>a+(e.avant-e.apres),0)/both.length:null;
+  const hi=EPS.filter(e=>(e.avant??e.apres)>=3);
+  const cnt=BANDS.map(b=>hi.filter(e=>b[2](new Date(e.ts).getHours())).length);const mx=Math.max(1,...cnt);
+  box.innerHTML=`<div class="stats"><div class="stat"><b>${week}</b><span>épisodes ces 7 derniers jours</span></div>
+  <div class="stat"><b>${drop==null?'–':Math.abs(drop).toFixed(1).replace('.',',')}</b><span>${drop==null?'faire une pratique depuis « Maintenant » pour mesurer l\'effet':drop>=0?'niveaux de stress en moins, en moyenne, après une pratique':'niveaux de stress en plus, en moyenne, après une pratique'}</span></div></div>
+  <h3 style="margin-top:20px">Quand le stress monte</h3><p class="status">Épisodes à « Stressé » ou plus, selon le moment de la journée.</p>
+  ${BANDS.map((b,i)=>`<div class="hrow"><span>${b[0]}</span><span class="tr"><i style="width:${cnt[i]/mx*100}%"></i></span><em>${cnt[i]}</em></div>`).join('')}
+  ${alertsHtml(AL)}
+  <h3 style="margin-top:26px">Épisodes</h3>
+  ${EPS.map(e=>{const t=T(e.technique);const a=e.avant!=null?LEVELS[e.avant]?.n:'';const p=e.apres!=null?LEVELS[e.apres]?.n:'';
+    return `<div class="ep"><div><div class="when">${esc(fmt(e.ts))}</div><div class="what">${esc(e.situation||'')}${e.situation?' · ':''}${esc(t?t.name:'')}</div></div>
+    <div class="lvls">${esc(a)}${a?' → ':''}${esc(p)}</div>${e.note?`<p class="txt">${esc(e.note)}</p>`:''}
+    <button class="del${armed===e.id?' sure':''}" data-d="${esc(e.id)}">${armed===e.id?'Confirmer la suppression':'Supprimer'}</button></div>`}).join('')}`;
+  box.querySelectorAll('.verd button').forEach(b=>b.addEventListener('click',()=>{try{A.rateAlert(b.dataset.a,b.dataset.v)}catch(e){}renderCarnet()}));
+  box.querySelectorAll('.del').forEach(b=>b.addEventListener('click',()=>{const id=b.dataset.d;if(armed===id){armed=null;delEp(id)}else{armed=id;renderCarnet()}}));
+}
+
+function alertsHtml(AL){
+  if(!AL.length)return '';
+  const rated=AL.filter(a=>a.verdict),ok=rated.filter(a=>a.verdict==='juste').length;
+  const kindTxt={switch:'Changements d\'application',unlock:'Déverrouillages',night:'Usage de nuit'};
+  return `<h3 style="margin-top:26px">Alertes de détection</h3>
+  <p class="status">${rated.length?`${ok} sur ${rated.length} jugées justes. Si elles tombent souvent à côté, baisse la sensibilité dans l'onglet Détection.`:'Dis pour chaque alerte si elle tombait juste : c\'est ce qui permettra de régler la détection.'}</p>
+  ${AL.slice(0,40).map(a=>`<div class="ep"><div><div class="when">${esc(fmt(a.ts))}</div><div class="what">${esc(kindTxt[a.kind]||'')}</div></div><div></div>
+  <div class="verd"><button data-a="${esc(a.id)}" data-v="juste" aria-pressed="${a.verdict==='juste'}">Bien vu</button><button data-a="${esc(a.id)}" data-v="faux" aria-pressed="${a.verdict==='faux'}">Pas stressé</button></div></div>`).join('')}`;
+}
+
+/* ---------- détection ---------- */
+const SENS=['Douce','Normale','Attentive'];
+let lastMeasure=null;
+function renderDet(){
+  const box=$('#det');if(!box||!A)return;
+  const st=J(A.status(),{});const lc=lastMeasure||J(st.last||'',null);
+  const line=lc&&!lc.err?`${new Date(lc.t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})} : ${lc.sw} changements d'application (seuil ${lc.need}), ${lc.un} déverrouillages, ${lc.use} min d'écran sur les 15 dernières minutes.${lc.reason?' Signal : '+lc.reason:' Rien de particulier.'}`:(lc&&lc.err==='permission'?'Pas encore d\'accès aux statistiques d\'utilisation.':'Aucune mesure pour l\'instant.');
+  box.innerHTML=`
+  <div class="card"><h3>1. Accès à l'utilisation du téléphone</h3>
+    <p>${st.usage?'<span class="ok">Accordé.</span>':'<span class="ko">Pas accordé.</span> Dans la liste qui va s\'ouvrir, choisis Souffle puis active l\'autorisation. Reviens ensuite ici.'}</p>
+    ${st.usage?'':'<div class="row"><button class="btn" id="dUsage">Donner l\'accès</button></div>'}</div>
+  <div class="card"><h3>2. Notifications</h3>
+    <p>${st.notif?'<span class="ok">Autorisées.</span>':'<span class="ko">Bloquées.</span> Sans elles, Souffle ne peut pas te prévenir.'}</p>
+    <div class="row">${st.notif?'<button class="btn ghost" id="dTest">Envoyer une alerte d\'essai</button>':'<button class="btn" id="dNotif">Autoriser</button><button class="link" id="dNotifSet">Ouvrir les réglages</button>'}</div></div>
+  <div class="card"><h3>3. Détection</h3>
+    <p>${st.enabled?'<span class="ok">Active.</span> Souffle vérifie environ toutes les 15 minutes.':'Arrêtée.'}</p>
+    <div class="row"><button class="btn${st.enabled?' ghost':''}" id="dToggle" ${st.usage?'':'disabled'}>${st.enabled?'Arrêter la détection':'Activer la détection'}</button></div>
+    <p style="margin-top:16px">Sensibilité</p>
+    <div class="seg" id="dSens">${SENS.map((n,i)=>`<button data-s="${i}" aria-pressed="${st.sens===i}">${n}</button>`).join('')}</div>
+    <p class="status">Douce : peu d'alertes, au moins 2 h d'écart. Attentive : plus d'alertes, au moins 1 h d'écart.</p></div>
+  <div class="card"><h3>Dernière mesure</h3><p id="dLine"></p>
+    <div class="row"><button class="btn ghost" id="dNow" ${st.usage?'':'disabled'}>Mesurer maintenant</button></div></div>
+  <p class="note">Les signaux : passer très vite d'une application à l'autre (comparé à ta moyenne personnelle), déverrouiller souvent le téléphone, l'utiliser longtemps la nuit. Ce sont des hypothèses, pas des preuves. Les alertes que tu notes dans le Carnet servent à vérifier si elles tombent juste. Version ${esc(st.version||'')}.</p>`;
+  $('#dLine').textContent=line;
+  const on=(id,f)=>{const e=$(id);if(e)e.addEventListener('click',f)};
+  on('#dUsage',()=>A.openUsageSettings());
+  on('#dNotif',()=>A.requestNotif());
+  on('#dNotifSet',()=>A.openNotifSettings());
+  on('#dTest',()=>{A.testAlert();$('#dTest').textContent='Envoyée. Regarde tes notifications.'});
+  on('#dToggle',()=>{A.setEnabled(!st.enabled);if(!st.enabled&&!st.notif)A.requestNotif();renderDet()});
+  on('#dNow',()=>{lastMeasure=J(A.checkNow(),null);renderDet()});
+  box.querySelectorAll('#dSens button').forEach(b=>b.addEventListener('click',()=>{A.setSens(+b.dataset.s);renderDet()}));
+}
+show();
+checkLaunch();
+}
+</script>
+</body>
+</html>

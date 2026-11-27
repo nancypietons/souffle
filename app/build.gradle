@@ -1,0 +1,51 @@
+plugins {
+    id 'com.android.application'
+}
+
+def runNumber = (System.getenv('GITHUB_RUN_NUMBER') ?: '1') as Integer
+
+android {
+    namespace 'fr.nancypietons.souffle'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'fr.nancypietons.souffle'
+        minSdk 26
+        targetSdk 34
+        versionCode runNumber
+        versionName "0.1.${runNumber}"
+    }
+
+    // La clé de signature n'est jamais dans le dépôt.
+    // GitHub Actions la recrée à partir du secret SOUFFLE_KEYSTORE.
+    // Sans ce secret, l'application est signée avec une clé de test.
+    def keyFile = file('souffle.jks')
+
+    signingConfigs {
+        release {
+            if (keyFile.exists()) {
+                storeFile keyFile
+                storePassword System.getenv('SOUFFLE_KEY_PASS') ?: ''
+                keyAlias 'souffle'
+                keyPassword System.getenv('SOUFFLE_KEY_PASS') ?: ''
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig keyFile.exists() ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
+}
