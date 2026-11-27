@@ -102,7 +102,7 @@ textarea{width:100%;min-height:70px;font:16px "Nunito Sans",sans-serif;border-ra
   </section>
 
   <section class="view" id="v-pratiques">
-    <div class="hero"><h1>Pratiques</h1><p>Tous les exercices, à lancer quand tu veux, sans passer par la question du début. De 30 secondes à 5 minutes.</p></div>
+    <div class="hero"><h1>Pratiques</h1><p>Tous les exercices, à lancer quand tu veux, sans passer par la question du début. Chacun s'appuie sur une étude, citée sous sa description.</p></div>
     <div id="lib"></div>
   </section>
 
@@ -138,44 +138,73 @@ const LEVELS=[
  {n:'Stressé',c:'#fcc9a6'},{n:'Très stressé',c:'#ffab8c'},{n:'Débordé',c:'#ff8a65'}];
 
 const B=(t,s,to)=>({t,s,to});
+const SIGH=[B('Inspire',2,.85),B('Encore un peu',1,1),B('Expire lentement',6,.45)];
 const TECH=[
- {id:'soupir',cat:'Respiration',name:'Soupir physiologique',dur:'30 s',kind:'breath',cycles:3,
-  desc:'Deux inspirations par le nez, la seconde plus courte, puis une longue expiration par la bouche.',
-  ph:[B('Inspire',2,.85),B('Encore un peu',1,1),B('Expire lentement',6,.45)]},
- {id:'carree',cat:'Respiration',name:'Respiration carrée',dur:'1 min',kind:'breath',cycles:4,
-  desc:'Quatre temps égaux : inspirer, retenir, expirer, retenir.',
-  ph:[B('Inspire',4,1),B('Retiens',4,1),B('Expire',4,.45),B('Retiens',4,.45)]},
- {id:'longue',cat:'Respiration',name:'Expiration longue',dur:'1 min',kind:'breath',cycles:5,
-  desc:"L'expiration dure deux fois plus longtemps que l'inspiration.",
-  ph:[B('Inspire',4,1),B('Expire',8,.45)]},
- {id:'478',cat:'Respiration',name:'Respiration 4-7-8',dur:'1 min 15',kind:'breath',cycles:4,
-  desc:'Inspirer sur 4, retenir sur 7, expirer sur 8. Pratique du soir.',
-  ph:[B('Inspire',4,1),B('Retiens',7,1),B('Expire',8,.45)]},
- {id:'coherence',cat:'Respiration',name:'Respiration lente 5-5',dur:'5 min',kind:'breath',cycles:30,
+ {id:'soupir',cat:'Respiration',name:'Soupir cyclique, version courte',dur:'1 min',kind:'breath',cycles:7,
+  desc:"Deux inspirations par le nez, la seconde plus courte, puis une longue expiration par la bouche. Pour un moment de tension.",
+  src:"Essai randomisé, Balban et al., 2023. L'étude portait sur 5 minutes par jour : cette version courte n'a pas été testée telle quelle.",
+  ph:SIGH},
+ {id:'soupir5',cat:'Respiration',name:'Soupir cyclique',dur:'5 min',kind:'breath',cycles:33,
+  desc:"Le même exercice, sur la durée testée par l'étude. À faire une fois par jour.",
+  src:"Essai randomisé, Balban et al., 2023 : 5 minutes par jour pendant un mois.",
+  ph:SIGH},
+ {id:'coherence',cat:'Respiration',name:'Respiration lente',dur:'5 min',kind:'breath',cycles:30,
   desc:'Cinq secondes pour inspirer, cinq pour expirer. Six respirations par minute.',
+  src:'Méta-analyse de 31 études, Shao, Man et Lee, 2024.',
   ph:[B('Inspire',5,1),B('Expire',5,.45)]},
- {id:'muscles',cat:'Corps',name:'Relâchement express',dur:'2 min',kind:'steps',
-  desc:'Contracter une zone quelques secondes, puis la relâcher complètement.',
-  st:[['Serre les poings fort.',5],['Relâche. Sens la différence.',8],['Monte les épaules vers les oreilles.',5],['Laisse-les tomber.',8],['Plisse tout le visage.',5],['Relâche le front, la mâchoire.',8],['Contracte le ventre.',5],['Relâche.',8],['Tends les jambes, pointes de pied vers toi.',5],['Relâche tout le corps.',10]]},
- {id:'nuque',cat:'Corps',name:'Nuque et épaules',dur:'1 min',kind:'steps',
-  desc:'Quelques mouvements lents pour défaire la tension du haut du corps.',
-  st:[["Penche doucement la tête vers l'épaule droite.",10],['Puis vers la gauche.',10],['Roule les épaules vers l\'arrière, lentement.',12],['Puis vers l\'avant.',12],['Laisse les bras pendre, respire.',10]]},
- {id:'ancrage',cat:'Esprit',name:'Ancrage 5-4-3-2-1',dur:'2 min',kind:'steps',
-  desc:'Revenir au présent par les sens quand les pensées tournent.',
-  st:[['Nomme 5 choses que tu vois.',null],['4 choses que tu peux toucher.',null],['3 sons que tu entends.',null],['2 odeurs.',null],['1 goût dans ta bouche.',null]]},
+ {id:'muscles',cat:'Corps',name:'Relaxation musculaire, version courte',dur:'2 min',kind:'steps',
+  desc:'Contracter une zone quelques secondes, puis la relâcher complètement. Cinq zones.',
+  src:'Revue systématique, Muhammad Khir et al., 2024. Les études portent sur des séances plus longues.',
+  st:[['Serre les poings fort.',5],['Relâche. Sens la différence.',10],['Monte les épaules vers les oreilles.',5],['Laisse-les tomber.',10],['Plisse tout le visage.',5],['Relâche le front, la mâchoire.',10],['Contracte le ventre.',5],['Relâche.',10],['Tire les pointes de pied vers toi.',5],['Relâche tout le corps.',15]]},
+ {id:'muscles10',cat:'Corps',name:'Relaxation musculaire complète',dur:'8 min',kind:'steps',
+  desc:'Le corps entier, zone par zone, des mains aux pieds. Le soir ou quand on a du temps.',
+  src:'Revue systématique, Muhammad Khir et al., 2024.',
+  st:[
+   ["Installe-toi assis ou allongé. Ferme les yeux si tu veux. On va contracter chaque partie du corps quelques secondes, puis la relâcher.",15],
+   ["Serre les poings fort.",7],
+   ["Relâche les mains. Sens la différence.",30],
+   ["Plie les bras et contracte les biceps.",7],
+   ["Relâche les bras.",30],
+   ["Monte les épaules vers les oreilles.",7],
+   ["Laisse tomber les épaules.",30],
+   ["Lève les sourcils, plisse le front.",7],
+   ["Relâche le front.",30],
+   ["Ferme fort les yeux, plisse le nez.",7],
+   ["Relâche les yeux et les joues.",30],
+   ["Serre les dents, sans forcer.",7],
+   ["Relâche la mâchoire, laisse la bouche s'entrouvrir.",30],
+   ["Rentre le menton vers la poitrine.",7],
+   ["Relâche la nuque.",30],
+   ["Tire les épaules en arrière, bombe le torse.",7],
+   ["Relâche le dos et la poitrine.",30],
+   ["Contracte le ventre.",7],
+   ["Relâche le ventre. Respire normalement.",30],
+   ["Serre les fesses et les cuisses.",7],
+   ["Relâche le bassin et les cuisses.",30],
+   ["Tire les pointes de pied vers toi.",7],
+   ["Relâche les mollets.",30],
+   ["Recroqueville les orteils.",7],
+   ["Relâche les pieds.",30],
+   ["Reste un moment immobile. Sens tout le corps détendu, de la tête aux pieds.",45]]},
  {id:'nommer',cat:'Esprit',name:'Mettre un mot dessus',dur:'1 min',kind:'steps',
-  desc:'Dire précisément ce qui se passe, sans juger.',
-  st:[["Qu'est-ce qui m'a stressé, là, à l'instant ?",null],['Où est-ce que je le sens dans le corps ?',null],['Ce que je ressens, en un mot.',null],['Est-ce que je peux y faire quelque chose maintenant ? Si non, je le laisse de côté pour l\'instant.',null]]}
+  desc:'Nommer précisément ce qu\'on ressent, sans juger.',
+  src:"Expérience en laboratoire, Lieberman et al., 2007 : nommer l'émotion atténue la réaction du cerveau. Pas testé comme exercice quotidien.",
+  st:[["Qu'est-ce qui m'a stressé, là, à l'instant ?",null],['Ce que je ressens, en un mot : inquiet, en colère, triste, débordé, autre chose ?',null],['Je le dis dans ma tête : « je me sens… »',null],['Où est-ce que je le sens dans le corps ?',null]]},
+ {id:'reporter',cat:'Esprit',name:'Reporter le souci',dur:'1 min',kind:'steps',
+  desc:"Quand une inquiétude tourne en boucle : la remettre à un moment fixé de la journée.",
+  src:'Méta-analyse de 7 essais, Dippel, Brosschot et Verkuil, 2024 : effet petit mais réel sur le temps passé à s\'inquiéter.',
+  st:[['Quel est le souci ? Résume-le en une phrase.',null],['Écris-le : dans la note à la fin de l\'exercice, ou sur un papier.',null],['Choisis un moment fixe pour y penser, chaque jour le même, une demi-heure au plus. Par exemple 18 heures.',null],["D'ici là, quand le souci revient, dis-toi : « pas maintenant, à 18 heures ». Puis reviens à ce que tu faisais.",null],["À l'heure prévue, penses-y vraiment. Quand le temps est écoulé, tu t'arrêtes.",null]]}
 ];
+const OLD={carree:'Respiration carrée',longue:'Expiration longue','478':'Respiration 4-7-8',nuque:'Nuque et épaules',ancrage:'Ancrage 5-4-3-2-1'};
 const T=id=>TECH.find(t=>t.id===id);
 const SITS=[
- {id:'rdv',t:'Avant un appel, un rendez-vous',p:'carree'},
+ {id:'rdv',t:'Avant un appel, un rendez-vous',p:'soupir'},
  {id:'enerve',t:'Énervé, à cran',p:'soupir'},
- {id:'pensees',t:'Les pensées tournent en boucle',p:'ancrage'},
+ {id:'pensees',t:'Un souci qui tourne en boucle',p:'reporter'},
+ {id:'emotion',t:'Une émotion forte, difficile à cerner',p:'nommer'},
  {id:'corps',t:'Tension dans le corps',p:'muscles'},
- {id:'sommeil',t:"Je n'arrive pas à dormir",p:'478'},
- {id:'ecran',t:"Trop d'écran, la tête pleine",p:'nuque'}];
-const ALT={soupir:'longue',carree:'soupir',ancrage:'nommer',muscles:'nuque',478:'longue',nuque:'coherence',longue:'coherence',coherence:'carree',nommer:'ancrage'};
+ {id:'sommeil',t:"Je n'arrive pas à dormir",p:'muscles10'}];
+const ALT={soupir:'coherence',soupir5:'coherence',coherence:'soupir',muscles:'soupir',muscles10:'coherence',nommer:'reporter',reporter:'nommer'};
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -205,14 +234,14 @@ function lvButtons(el,onPick){
 }
 lvButtons($('#lvNow'),i=>{
   flow={before:i,sit:null,tech:null};
-  if(i<=1){propose(i===0?'coherence':'longue');return}
+  if(i<=1){propose('coherence');return}
   $('#sitBox').hidden=false;$('#propBox').hidden=true;
   $('#sitBox').scrollIntoView({behavior:'smooth',block:'start'});
 });
 $('#sits').innerHTML=SITS.map(s=>`<button class="chip" data-s="${s.id}">${esc(s.t)}<small>${esc(T(s.p).dur)}</small></button>`).join('');
 $('#sits').querySelectorAll('.chip').forEach(b=>b.addEventListener('click',()=>{
   const s=SITS.find(x=>x.id===b.dataset.s);flow.sit=s.t;propose(s.p)}));
-$('#sitSkip').addEventListener('click',()=>{flow.sit=null;propose(flow.before>=4?'soupir':'longue')});
+$('#sitSkip').addEventListener('click',()=>{flow.sit=null;propose(flow.before>=4?'soupir':'coherence')});
 function propose(id){
   flow.tech=id;const t=T(id);
   $('#propCard').innerHTML=`<h3>${esc(t.name)} · ${esc(t.dur)}</h3><p>${esc(t.desc)}</p>`;
@@ -223,7 +252,7 @@ $('#propOther').addEventListener('click',()=>propose(ALT[flow.tech]||'carree'));
 
 /* ---------- bibliothèque ---------- */
 $('#lib').innerHTML=['Respiration','Corps','Esprit'].map(c=>`<h3 class="cat">${c}</h3>`+
-  TECH.filter(t=>t.cat===c).map(t=>`<button class="chip" data-t="${t.id}" style="margin:8px 0;flex-wrap:wrap"><span style="flex:1 1 70%">${esc(t.name)}<span style="display:block;font-weight:400;font-size:14px;color:var(--mute);margin-top:2px">${esc(t.desc)}</span></span><small>${esc(t.dur)}</small></button>`).join('')).join('');
+  TECH.filter(t=>t.cat===c).map(t=>`<button class="chip" data-t="${t.id}" style="margin:8px 0;flex-wrap:wrap"><span style="flex:1 1 70%">${esc(t.name)}<span style="display:block;font-weight:400;font-size:14px;color:var(--mute);margin-top:2px">${esc(t.desc)}</span><span style="display:block;font-weight:400;font-size:12.5px;color:var(--mute);margin-top:4px;font-style:italic">${esc(t.src)}</span></span><small>${esc(t.dur)}</small></button>`).join('')).join('');
 $('#lib').querySelectorAll('.chip').forEach(b=>b.addEventListener('click',()=>{flow={before:null,sit:null,tech:b.dataset.t};startRun(T(b.dataset.t),false)}));
 
 /* ---------- son ---------- */
@@ -322,7 +351,7 @@ window.souffleBack=()=>{if($('#run').classList.contains('on')){closeRun();return
 /* ouverture depuis une notification */
 function checkLaunch(){
   if(!A)return;const l=J(A.consumeLaunch(),{});
-  if(l.tech&&T(l.tech)){location.hash='#maintenant';flow={before:null,sit:null,tech:l.tech};startRun(T(l.tech),false,l.alert||null)}
+  if(l.tech){const tid=T(l.tech)?l.tech:'soupir';location.hash='#maintenant';flow={before:null,sit:null,tech:tid};startRun(T(tid),false,l.alert||null)}
 }
 window.souffleResume=()=>{checkLaunch();const h=location.hash.slice(1);if(h==='detection')renderDet();if(h==='carnet')renderCarnet()};
 
@@ -356,7 +385,7 @@ function renderCarnet(){
   ${alertsHtml(AL)}
   <h3 style="margin-top:26px">Épisodes</h3>
   ${EPS.map(e=>{const t=T(e.technique);const a=e.avant!=null?LEVELS[e.avant]?.n:'';const p=e.apres!=null?LEVELS[e.apres]?.n:'';
-    return `<div class="ep"><div><div class="when">${esc(fmt(e.ts))}</div><div class="what">${esc(e.situation||'')}${e.situation?' · ':''}${esc(t?t.name:'')}</div></div>
+    return `<div class="ep"><div><div class="when">${esc(fmt(e.ts))}</div><div class="what">${esc(e.situation||'')}${e.situation?' · ':''}${esc(t?t.name:(OLD[e.technique]||''))}</div></div>
     <div class="lvls">${esc(a)}${a?' → ':''}${esc(p)}</div>${e.note?`<p class="txt">${esc(e.note)}</p>`:''}
     <button class="del${armed===e.id?' sure':''}" data-d="${esc(e.id)}">${armed===e.id?'Confirmer la suppression':'Supprimer'}</button></div>`}).join('')}`;
   box.querySelectorAll('.verd button').forEach(b=>b.addEventListener('click',()=>{try{A.rateAlert(b.dataset.a,b.dataset.v)}catch(e){}renderCarnet()}));

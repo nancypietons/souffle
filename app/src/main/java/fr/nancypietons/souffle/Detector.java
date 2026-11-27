@@ -184,7 +184,7 @@ public final class Detector {
             if (reason != null && allowAlert && p.getBoolean("enabled", false)) {
                 long lastAlert = p.getLong("lastAlert", 0);
                 if (now - lastAlert >= COOLDOWN_MIN[sens] * 60000L) {
-                    notifyStress(c, reason, kind, night ? "478" : "soupir", false);
+                    notifyStress(c, reason, kind, night ? "coherence" : "soupir", false);
                     out.put("alerted", true);
                 }
             }
