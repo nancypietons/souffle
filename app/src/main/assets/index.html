@@ -100,7 +100,7 @@ textarea{width:100%;min-height:70px;font:16px "Nunito Sans",sans-serif;border-ra
   </section>
 
   <section class="view" id="v-pratiques">
-    <div class="hero"><h1>Pratiques</h1><p>De 30 secondes à 5 minutes. Respiration, corps, esprit.</p></div>
+    <div class="hero"><h1>Pratiques</h1><p>Tous les exercices, à lancer quand tu veux, sans passer par la question du début. De 30 secondes à 5 minutes.</p></div>
     <div id="lib"></div>
   </section>
 
@@ -221,7 +221,7 @@ $('#propOther').addEventListener('click',()=>propose(ALT[flow.tech]||'carree'));
 
 /* ---------- bibliothèque ---------- */
 $('#lib').innerHTML=['Respiration','Corps','Esprit'].map(c=>`<h3 class="cat">${c}</h3>`+
-  TECH.filter(t=>t.cat===c).map(t=>`<button class="chip" data-t="${t.id}" style="margin:8px 0">${esc(t.name)}<small>${esc(t.dur)}</small></button>`).join('')).join('');
+  TECH.filter(t=>t.cat===c).map(t=>`<button class="chip" data-t="${t.id}" style="margin:8px 0;flex-wrap:wrap"><span style="flex:1 1 70%">${esc(t.name)}<span style="display:block;font-weight:400;font-size:14px;color:var(--mute);margin-top:2px">${esc(t.desc)}</span></span><small>${esc(t.dur)}</small></button>`).join('')).join('');
 $('#lib').querySelectorAll('.chip').forEach(b=>b.addEventListener('click',()=>{flow={before:null,sit:null,tech:b.dataset.t};startRun(T(b.dataset.t),false)}));
 
 /* ---------- moteur de pratique ---------- */
