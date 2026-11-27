@@ -3,6 +3,7 @@ package fr.nancypietons.souffle;
 import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Color;
+import android.media.AudioManager;
 import android.os.Bundle;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -16,6 +17,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         getWindow().setStatusBarColor(Color.parseColor("#2F5D8A"));
+        setVolumeControlStream(AudioManager.STREAM_MUSIC);
         Detector.ensureChannel(this);
         if (Detector.prefs(this).getBoolean("enabled", false) && !Detector.isScheduled(this)) {
             Detector.schedule(this);
