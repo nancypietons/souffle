@@ -4,9 +4,12 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
 import android.provider.Settings;
+import android.speech.tts.TextToSpeech;
 import android.webkit.JavascriptInterface;
 
 import org.json.JSONObject;
+
+import java.util.Locale;
 
 /** Ce que la page peut demander au téléphone. */
 public class Bridge {
@@ -14,8 +17,38 @@ public class Bridge {
     volatile String pendingTech;
     volatile String pendingAlert;
 
+    private TextToSpeech tts;
+    private volatile boolean ttsReady = false;
+
     Bridge(MainActivity act) {
         this.act = act;
+        tts = new TextToSpeech(act.getApplicationContext(), status -> {
+            if (status == TextToSpeech.SUCCESS && tts != null) {
+                int r = tts.setLanguage(Locale.FRENCH);
+                ttsReady = r != TextToSpeech.LANG_MISSING_DATA && r != TextToSpeech.LANG_NOT_SUPPORTED;
+                tts.setSpeechRate(0.9f);
+            }
+        });
+    }
+
+    /** Lit un texte à voix haute. Renvoie false si aucune voix française n'est disponible. */
+    @JavascriptInterface
+    public boolean speak(String text) {
+        if (!ttsReady || tts == null || text == null || text.isEmpty()) return false;
+        tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "souffle");
+        return true;
+    }
+
+    @JavascriptInterface
+    public void stopSpeak() {
+        if (tts != null) tts.stop();
+    }
+
+    void shutdown() {
+        if (tts != null) {
+            tts.shutdown();
+            tts = null;
+        }
     }
 
     @JavascriptInterface

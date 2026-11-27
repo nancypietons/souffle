@@ -72,6 +72,8 @@ textarea{width:100%;min-height:70px;font:16px "Nunito Sans",sans-serif;border-ra
 .verd{display:flex;gap:8px;grid-column:1/-1;flex-wrap:wrap}
 .verd button{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 14px "Nunito Sans",sans-serif;cursor:pointer}
 .verd button[aria-pressed=true]{background:var(--sand);border-color:var(--coral)}
+.runhead{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.sndb{flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.5);background:transparent;color:#fff;font:600 14px "Nunito Sans",sans-serif;cursor:pointer}
 @media(prefers-reduced-motion:reduce){.orb,.bar i{transition:none!important}}
 </style>
 </head>
@@ -124,7 +126,7 @@ textarea{width:100%;min-height:70px;font:16px "Nunito Sans",sans-serif;border-ra
 </nav>
 
 <div id="run" role="dialog" aria-modal="true" aria-label="Pratique en cours">
-  <div class="top"><h2 id="runName"></h2><div class="bar"><i id="runBar"></i></div></div>
+  <div class="top"><div class="runhead"><h2 id="runName"></h2><button class="sndb" id="sndBtn" type="button"></button></div><div class="bar"><i id="runBar"></i></div></div>
   <div id="runBody" style="display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;width:100%"></div>
   <div id="runFoot"><button class="btn ghost" id="runStop">Arrêter</button></div>
 </div>
@@ -224,6 +226,31 @@ $('#lib').innerHTML=['Respiration','Corps','Esprit'].map(c=>`<h3 class="cat">${c
   TECH.filter(t=>t.cat===c).map(t=>`<button class="chip" data-t="${t.id}" style="margin:8px 0;flex-wrap:wrap"><span style="flex:1 1 70%">${esc(t.name)}<span style="display:block;font-weight:400;font-size:14px;color:var(--mute);margin-top:2px">${esc(t.desc)}</span></span><small>${esc(t.dur)}</small></button>`).join('')).join('');
 $('#lib').querySelectorAll('.chip').forEach(b=>b.addEventListener('click',()=>{flow={before:null,sit:null,tech:b.dataset.t};startRun(T(b.dataset.t),false)}));
 
+/* ---------- son ---------- */
+const SND_LABEL={voix:'Son : voix',tons:'Son : tonalités',off:'Son : coupé'};
+let SND=(()=>{try{return localStorage.getItem('souffle-son')}catch(e){return null}})();
+if(!SND_LABEL[SND])SND=A?'voix':'tons';
+let actx=null;
+function audio(){try{if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume();return actx}catch(e){return null}}
+function tone(kind){
+  const c=audio();if(!c)return;const t=c.currentTime,o=c.createOscillator(),g=c.createGain();
+  const f={in:[220,330],out:[330,220],hold:[262,262],end:[392,523]}[kind]||[262,262];const d=kind==='hold'?0.35:0.9;
+  o.type='sine';o.frequency.setValueAtTime(f[0],t);o.frequency.exponentialRampToValueAtTime(f[1],t+d);
+  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.18,t+0.08);g.gain.exponentialRampToValueAtTime(0.0001,t+d+0.25);
+  o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+d+0.3);
+}
+function say(txt){
+  try{if(A&&A.speak)return A.speak(txt)===true}catch(e){}
+  try{if(window.speechSynthesis&&window.SpeechSynthesisUtterance){const u=new SpeechSynthesisUtterance(txt);u.lang='fr-FR';u.rate=0.9;speechSynthesis.cancel();speechSynthesis.speak(u);return true}}catch(e){}
+  return false;
+}
+function hush(){try{A&&A.stopSpeak&&A.stopSpeak()}catch(e){}try{window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}}
+const kindOf=l=>/^Expire/.test(l)?'out':/^(Inspire|Encore)/.test(l)?'in':'hold';
+function cue(label,kind){if(SND==='off')return;if(SND==='voix'&&say(label))return;tone(kind)}
+function showSnd(){$('#sndBtn').textContent=SND_LABEL[SND]}
+$('#sndBtn').addEventListener('click',()=>{SND={voix:'tons',tons:'off',off:'voix'}[SND];try{localStorage.setItem('souffle-son',SND)}catch(e){}showSnd();if(SND==='off')hush();else{audio();cue(SND==='voix'?'Son activé':'','in')}});
+showSnd();
+
 /* ---------- moteur de pratique ---------- */
 let timers=[],running=null;
 function clearT(){timers.forEach(clearTimeout);timers=[]}
@@ -231,7 +258,7 @@ function totalSec(t){return t.kind==='breath'?t.cycles*t.ph.reduce((a,p)=>a+p.s,
 function startRun(t,fromCheck,alertId){
   if(running)finishSilently();
   running={t,fromCheck,alert:alertId||null,start:Date.now()};
-  $('#runName').textContent=t.name;$('#runBar').style.width='0';
+  $('#runName').textContent=t.name;$('#runBar').style.width='0';audio();showSnd();
   $('#runFoot').innerHTML='<button class="btn ghost" id="runStop">Arrêter</button>';
   $('#runStop').addEventListener('click',()=>finish(true));
   $('#run').classList.add('on');
@@ -244,7 +271,7 @@ function runBreath(t){
   let k=0;
   const step=()=>{
     if(k>=seq.length){finish(false);return}
-    const p=seq[k++];$('#phase').textContent=p.t;orb.style.transitionDuration=p.s+'s';orb.style.transform=`scale(${p.to})`;vib(30);
+    const p=seq[k++];$('#phase').textContent=p.t;orb.style.transitionDuration=p.s+'s';orb.style.transform=`scale(${p.to})`;vib(30);cue(p.t,kindOf(p.t));
     for(let s=0;s<p.s;s++)timers.push(setTimeout(()=>{$('#cnt').textContent=p.s-s;el++;$('#runBar').style.width=Math.min(100,el/tot*100)+'%'},s*1000));
     timers.push(setTimeout(step,p.s*1000));
   };
@@ -257,14 +284,14 @@ function runSteps(t){
     if(k>=tot){finish(false);return}
     const [txt,sec]=t.st[k++];$('#runBar').style.width=(k-1)/tot*100+'%';
     $('#runBody').innerHTML=`<p class="steptext">${esc(txt)}</p><p id="scnt" style="font:700 40px Outfit,sans-serif;margin:10px 0"></p>`+(sec?'':'<button class="btn" id="next">Suivant</button>');
-    vib(30);
+    vib(30);cue(txt,'hold');
     if(sec){for(let s=0;s<sec;s++)timers.push(setTimeout(()=>{const e=$('#scnt');if(e)e.textContent=sec-s},s*1000));timers.push(setTimeout(step,sec*1000))}
     else $('#next').addEventListener('click',step);
   };
   step();
 }
 function finish(stopped){
-  clearT();if(!running)return;
+  clearT();if(!running)return;hush();if(!stopped&&SND!=='off')tone('end');
   const {t,fromCheck,alert}=running;$('#runBar').style.width='100%';
   const askAlert=alert&&A?`<p style="margin:0 0 6px">L'alerte tombait juste&nbsp;?</p><div class="verd" id="verd" style="justify-content:center;margin-bottom:18px"><button data-v="juste">Oui, j'étais stressé</button><button data-v="faux">Non, pas vraiment</button></div>`:'';
   $('#runBody').innerHTML=`<div class="after" style="width:100%;max-width:480px">${askAlert}<h2>${stopped?'Arrêté.':'Voilà.'} Et maintenant&nbsp;?</h2><div class="levels" id="lvAfter"></div><textarea id="noteIn" placeholder="Une note, si tu veux (facultatif)"></textarea></div>`;
@@ -280,7 +307,7 @@ function finish(stopped){
     await saveEp(ep);closeRun();
   });
 }
-function closeRun(){running=null;clearT();$('#run').classList.remove('on');$('#sitBox').hidden=true;$('#propBox').hidden=true;flow={before:null,sit:null,tech:null}}
+function closeRun(){running=null;clearT();hush();$('#run').classList.remove('on');$('#sitBox').hidden=true;$('#propBox').hidden=true;flow={before:null,sit:null,tech:null}}
 function finishSilently(){running=null;clearT()}
 /* retour Android : ferme la pratique en cours au lieu de quitter */
 window.souffleBack=()=>{if($('#run').classList.contains('on')){closeRun();return true}if(location.hash&&location.hash!=='#maintenant'){location.hash='#maintenant';return true}return false};

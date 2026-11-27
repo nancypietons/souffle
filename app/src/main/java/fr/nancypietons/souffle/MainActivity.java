@@ -25,7 +25,7 @@ public class MainActivity extends Activity {
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
-        s.setMediaPlaybackRequiresUserGesture(true);
+        s.setMediaPlaybackRequiresUserGesture(false);
         web.setWebViewClient(new WebViewClient());
         bridge = new Bridge(this);
         web.addJavascriptInterface(bridge, "Android");
@@ -62,6 +62,12 @@ public class MainActivity extends Activity {
 
     void resumeJs() {
         if (web != null) web.evaluateJavascript("window.souffleResume&&window.souffleResume()", null);
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (bridge != null) bridge.shutdown();
+        super.onDestroy();
     }
 
     @Override
