@@ -361,19 +361,29 @@ function finish(stopped){
   clearT();if(!running)return;hush();awake(false);if(!stopped&&SND!=='off')tone('end');
   const {t,fromCheck,alert}=running;progDone();
   const askAlert=alert&&A?`<p style="margin:0 0 6px">L'alerte tombait juste&nbsp;?</p><div class="verd" id="verd" style="justify-content:center;margin-bottom:18px"><button data-v="juste">Oui, j'étais stressé</button><button data-v="faux">Non, pas vraiment</button></div>`:'';
-  $('#runBody').innerHTML=`<div class="after" style="width:100%;max-width:480px">${askAlert}<h2>${stopped?'Arrêté.':'Voilà.'} Et maintenant&nbsp;?</h2><div class="levels" id="lvAfter"></div><textarea id="noteIn" placeholder="Une note, si tu veux (facultatif)"></textarea></div>`;
+  $('#runBody').innerHTML=`<div class="after" style="width:100%;max-width:480px">${askAlert}<h2>${stopped?'Arrêté.':'Voilà.'} Et maintenant&nbsp;?</h2><div class="levels" id="lvAfter"></div><textarea id="noteIn" placeholder="Une note, si tu veux (facultatif)"></textarea><p id="saveHint" style="min-height:1.4em;margin:8px 0 0;font-weight:600"></p></div>`;
   if(askAlert)$('#verd').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{
     try{A.rateAlert(alert,b.dataset.v)}catch(e){}
     $('#verd').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));
     b.style.color='#17222e'}));
-  $('#runFoot').innerHTML='<button class="link" id="skipSave" style="color:#fff">Ne rien noter</button>';
+  $('#runFoot').innerHTML='<div class="row" style="justify-content:center;margin:0"><button class="btn" id="saveEp">Enregistrer</button><button class="link" id="skipSave" style="color:#fff">Ne rien noter</button></div>';
   $('#skipSave').addEventListener('click',closeRun);
-  lvButtons($('#lvAfter'),async i=>{
+  let picked=null;
+  lvButtons($('#lvAfter'),i=>{
+    picked=i;
+    $('#lvAfter').querySelectorAll('.lv').forEach(b=>{const on=+b.dataset.i===i;b.setAttribute('aria-pressed',on);b.style.outline=on?'3px solid #fff':'none';b.style.outlineOffset='2px'});
+  });
+  $('#saveEp').addEventListener('click',async()=>{
+    const note=($('#noteIn').value||'').trim().slice(0,500);
+    if(picked==null&&!note){$('#saveHint').textContent='Choisis comment tu te sens, ou écris une note.';return}
     const ep={id:'e'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),ts:Date.now(),
-      avant:fromCheck?flow.before:null,apres:i,situation:fromCheck?flow.sit:(alert?'Après une alerte':null),technique:t.id,note:($('#noteIn').value||'').slice(0,500)};
-    await saveEp(ep);closeRun();
+      avant:fromCheck?flow.before:null,apres:picked,situation:fromCheck?flow.sit:(alert?'Après une alerte':null),technique:t.id,note};
+    await saveEp(ep);
+    $('#runBody').innerHTML='<p class="steptext">Noté dans le carnet.</p>';$('#runFoot').innerHTML='';
+    timers.push(setTimeout(closeRun,1200));
   });
 }
+
 function closeRun(){running=null;clearT();hush();awake(false);$('#run').classList.remove('on');$('#sitBox').hidden=true;$('#propBox').hidden=true;flow={before:null,sit:null,tech:null}}
 function finishSilently(){running=null;clearT()}
 /* retour Android : ferme la pratique en cours au lieu de quitter */
