@@ -43,7 +43,8 @@ nav.tabs a[aria-current=page]{background:var(--sand);color:var(--ink)}
 #run{position:fixed;inset:0;background:var(--sea);color:#fff;display:none;flex-direction:column;align-items:center;justify-content:space-between;padding:24px 20px calc(24px + env(safe-area-inset-bottom));z-index:10;text-align:center}
 #run.on{display:flex}
 #run .top{width:100%;max-width:520px}
-.bar{height:4px;background:rgba(255,255,255,.2);border-radius:4px;margin-top:14px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--coral);transition:width 1s linear}
+.bar{display:flex;gap:4px;height:8px;margin-top:14px}.bar span{flex:1;background:rgba(255,255,255,.22);border-radius:4px;overflow:hidden}.bar span i{display:block;height:100%;width:0;background:var(--coral);transition:width 1s linear}
+.prog{display:flex;justify-content:space-between;gap:10px;margin-top:8px;font-size:15px;font-weight:600;opacity:.92;min-height:1.5em}
 .stage{position:relative;width:min(78vw,340px);aspect-ratio:1;display:grid;place-items:center}
 .orb{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 40% 35%,#ffd2c2,var(--coral) 60%,#e8704d);box-shadow:0 0 0 18px rgba(255,255,255,.07),0 0 0 40px rgba(255,255,255,.04);transform:scale(.45);transition:transform 1s ease-in-out}
 .ring{position:absolute;inset:0;border-radius:50%;border:2px dashed rgba(255,255,255,.35)}
@@ -74,7 +75,7 @@ textarea{width:100%;min-height:70px;font:16px "Nunito Sans",sans-serif;border-ra
 .verd button[aria-pressed=true]{background:var(--sand);border-color:var(--coral)}
 .runhead{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .sndb{flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.5);background:transparent;color:#fff;font:600 14px "Nunito Sans",sans-serif;cursor:pointer}
-@media(prefers-reduced-motion:reduce){.orb,.bar i{transition:none!important}}
+@media(prefers-reduced-motion:reduce){.orb,.bar span i{transition:none!important}}
 </style>
 </head>
 <body>
@@ -126,7 +127,7 @@ textarea{width:100%;min-height:70px;font:16px "Nunito Sans",sans-serif;border-ra
 </nav>
 
 <div id="run" role="dialog" aria-modal="true" aria-label="Pratique en cours">
-  <div class="top"><div class="runhead"><h2 id="runName"></h2><button class="sndb" id="sndBtn" type="button"></button></div><div class="bar"><i id="runBar"></i></div></div>
+  <div class="top"><div class="runhead"><h2 id="runName"></h2><button class="sndb" id="sndBtn" type="button"></button></div><div class="bar" id="runBarBox"></div><div class="prog"><span id="progL"></span><span id="progR"></span></div></div>
   <div id="runBody" style="display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;width:100%"></div>
   <div id="runFoot"><button class="btn ghost" id="runStop">Arrêter</button></div>
 </div>
@@ -305,41 +306,60 @@ function totalSec(t){return t.kind==='breath'?t.cycles*t.ph.reduce((a,p)=>a+p.s,
 function startRun(t,fromCheck,alertId){
   if(running)finishSilently();
   running={t,fromCheck,alert:alertId||null,start:Date.now()};
-  $('#runName').textContent=t.name;$('#runBar').style.width='0';audio();showSnd();awake(true);
+  $('#runName').textContent=t.name;audio();showSnd();awake(true);
   $('#runFoot').innerHTML='<button class="btn ghost" id="runStop">Arrêter</button>';
   $('#runStop').addEventListener('click',()=>finish(true));
   $('#run').classList.add('on');
   t.kind==='breath'?runBreath(t):runSteps(t);
 }
+/* indicateur de progression : une case par minute, ou par étape */
+let PG={n:1,len:60,tot:60,mode:'time'};
+const fmtS=v=>{v=Math.max(0,Math.round(v));const m=Math.floor(v/60),r=v%60;return m?(r?`${m} min ${r} s`:`${m} min`):`${r} s`};
+function progInit(mode,tot,n){
+  const segs=mode==='steps'?n:(tot>=90?Math.round(tot/60):1);
+  PG={n:segs,len:mode==='steps'?1:tot/segs,tot,mode};
+  $('#runBarBox').innerHTML=Array.from({length:segs},()=>'<span><i></i></span>').join('');
+  progSet(0);
+}
+function progSet(v){
+  const segs=$('#runBarBox').children;
+  for(let i=0;i<segs.length;i++){const f=Math.max(0,Math.min(1,(v-i*PG.len)/PG.len));segs[i].firstChild.style.width=(f*100)+'%'}
+  if(PG.mode==='steps'){$('#progL').textContent=`Étape ${Math.min(PG.n,v+1)} sur ${PG.n}`;$('#progR').textContent=''}
+  else{$('#progL').textContent=PG.n>1?`Minute ${Math.min(PG.n,Math.floor(v/PG.len)+1)} sur ${PG.n}`:'';$('#progR').textContent='Reste '+fmtS(PG.tot-v)}
+}
+function progDone(){const segs=$('#runBarBox').children;for(const sg of segs)sg.firstChild.style.width='100%';$('#progL').textContent='';$('#progR').textContent='Terminé'}
 function runBreath(t){
   $('#runBody').innerHTML='<div class="stage"><div class="ring"></div><div class="orb" id="orb"></div><div class="say"><span id="phase">Prépare-toi</span><span class="count" id="cnt"></span></div></div>';
   const orb=$('#orb'),tot=totalSec(t);let el=0;
+  progInit('time',tot);
   const seq=[];for(let c=0;c<t.cycles;c++)t.ph.forEach(p=>seq.push(p));
   let k=0;
   const step=()=>{
     if(k>=seq.length){finish(false);return}
     const p=seq[k++];$('#phase').textContent=p.t;orb.style.transitionDuration=p.s+'s';orb.style.transform=`scale(${p.to})`;vib(30);cue(p.t,kindOf(p.t));
-    for(let s=0;s<p.s;s++)timers.push(setTimeout(()=>{$('#cnt').textContent=p.s-s;el++;$('#runBar').style.width=Math.min(100,el/tot*100)+'%'},s*1000));
+    for(let s=0;s<p.s;s++)timers.push(setTimeout(()=>{$('#cnt').textContent=p.s-s;el++;progSet(el)},s*1000));
     timers.push(setTimeout(step,p.s*1000));
   };
   timers.push(setTimeout(step,1500));
 }
 function runSteps(t){
-  let k=0;const tot=t.st.length;
+  let k=0;const n=t.st.length;const timed=t.st.every(x=>x[1]);let el=0;
+  progInit(timed?'time':'steps',totalSec(t),n);
   const step=()=>{
     clearT();
-    if(k>=tot){finish(false);return}
-    const [txt,sec]=t.st[k++];$('#runBar').style.width=(k-1)/tot*100+'%';
+    if(k>=n){finish(false);return}
+    const [txt,sec]=t.st[k++];
+    if(!timed)progSet(k-1);
     $('#runBody').innerHTML=`<p class="steptext">${esc(txt)}</p><p id="scnt" style="font:700 40px Outfit,sans-serif;margin:10px 0"></p>`+(sec?'':'<button class="btn" id="next">Suivant</button>');
     vib(30);cue(txt,'hold');
-    if(sec){for(let s=0;s<sec;s++)timers.push(setTimeout(()=>{const e=$('#scnt');if(e)e.textContent=sec-s},s*1000));timers.push(setTimeout(step,sec*1000))}
+    if(sec){for(let s=0;s<sec;s++)timers.push(setTimeout(()=>{const e=$('#scnt');if(e)e.textContent=sec-s;if(timed){el++;progSet(el)}},s*1000));timers.push(setTimeout(step,sec*1000))}
     else $('#next').addEventListener('click',step);
   };
   step();
 }
 function finish(stopped){
   clearT();if(!running)return;hush();awake(false);if(!stopped&&SND!=='off')tone('end');
-  const {t,fromCheck,alert}=running;$('#runBar').style.width='100%';
+  const {t,fromCheck,alert}=running;progDone();
   const askAlert=alert&&A?`<p style="margin:0 0 6px">L'alerte tombait juste&nbsp;?</p><div class="verd" id="verd" style="justify-content:center;margin-bottom:18px"><button data-v="juste">Oui, j'étais stressé</button><button data-v="faux">Non, pas vraiment</button></div>`:'';
   $('#runBody').innerHTML=`<div class="after" style="width:100%;max-width:480px">${askAlert}<h2>${stopped?'Arrêté.':'Voilà.'} Et maintenant&nbsp;?</h2><div class="levels" id="lvAfter"></div><textarea id="noteIn" placeholder="Une note, si tu veux (facultatif)"></textarea></div>`;
   if(askAlert)$('#verd').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{
