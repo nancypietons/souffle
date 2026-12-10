@@ -7,10 +7,15 @@ import android.os.PowerManager;
 import android.view.WindowManager;
 import android.provider.Settings;
 import android.speech.tts.TextToSpeech;
+import android.speech.tts.Voice;
 import android.webkit.JavascriptInterface;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.Locale;
 
 /** Ce que la page peut demander au téléphone. */
@@ -28,9 +33,92 @@ public class Bridge {
             if (status == TextToSpeech.SUCCESS && tts != null) {
                 int r = tts.setLanguage(Locale.FRENCH);
                 ttsReady = r != TextToSpeech.LANG_MISSING_DATA && r != TextToSpeech.LANG_NOT_SUPPORTED;
-                tts.setSpeechRate(0.9f);
+                applyVoiceSettings();
             }
         });
+    }
+
+    /** Voix, vitesse et ton choisis par l'utilisateur. Par défaut : un peu plus lent et un peu plus grave. */
+    private void applyVoiceSettings() {
+        if (tts == null) return;
+        android.content.SharedPreferences p = Detector.prefs(act);
+        tts.setSpeechRate(p.getFloat("voiceRate", 0.85f));
+        tts.setPitch(p.getFloat("voicePitch", 0.95f));
+        String name = p.getString("voiceName", "");
+        if (!name.isEmpty()) {
+            try {
+                for (Voice v : tts.getVoices()) {
+                    if (name.equals(v.getName())) { tts.setVoice(v); break; }
+                }
+            } catch (Exception ignored) {}
+        }
+    }
+
+    private List<Voice> frenchVoices() {
+        List<Voice> out = new ArrayList<>();
+        try {
+            for (Voice v : tts.getVoices()) {
+                Locale l = v.getLocale();
+                if (l != null && "fr".equals(l.getLanguage()) && !v.getFeatures().contains("notInstalled")) out.add(v);
+            }
+        } catch (Exception ignored) {}
+        Collections.sort(out, (a, b) -> {
+            int na = a.isNetworkConnectionRequired() ? 1 : 0, nb = b.isNetworkConnectionRequired() ? 1 : 0;
+            if (na != nb) return na - nb;
+            return a.getName().compareTo(b.getName());
+        });
+        return out;
+    }
+
+    /** Les voix françaises du téléphone, et les réglages actuels. */
+    @JavascriptInterface
+    public String voices() {
+        JSONObject o = new JSONObject();
+        try {
+            JSONArray arr = new JSONArray();
+            if (ttsReady && tts != null) {
+                for (Voice v : frenchVoices()) {
+                    JSONObject j = new JSONObject();
+                    j.put("name", v.getName());
+                    j.put("country", v.getLocale().getCountry());
+                    j.put("net", v.isNetworkConnectionRequired());
+                    arr.put(j);
+                }
+            }
+            android.content.SharedPreferences p = Detector.prefs(act);
+            String cur = p.getString("voiceName", "");
+            if (cur.isEmpty() && tts != null && tts.getVoice() != null) cur = tts.getVoice().getName();
+            o.put("ready", ttsReady);
+            o.put("list", arr);
+            o.put("current", cur);
+            o.put("rate", p.getFloat("voiceRate", 0.85f));
+            o.put("pitch", p.getFloat("voicePitch", 0.95f));
+        } catch (Exception ignored) {}
+        return o.toString();
+    }
+
+    @JavascriptInterface
+    public void setVoice(String name) {
+        Detector.prefs(act).edit().putString("voiceName", name == null ? "" : name).apply();
+        applyVoiceSettings();
+    }
+
+    @JavascriptInterface
+    public void setVoiceParams(float rate, float pitch) {
+        rate = Math.max(0.5f, Math.min(rate, 1.3f));
+        pitch = Math.max(0.6f, Math.min(pitch, 1.4f));
+        Detector.prefs(act).edit().putFloat("voiceRate", rate).putFloat("voicePitch", pitch).apply();
+        applyVoiceSettings();
+    }
+
+    /** Ouvre les réglages Android de synthèse vocale, pour installer d'autres voix. */
+    @JavascriptInterface
+    public void openTtsSettings() {
+        try {
+            act.startActivity(new Intent("com.android.settings.TTS_SETTINGS").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        } catch (Exception e) {
+            act.startActivity(new Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        }
     }
 
     /** Lit un texte à voix haute. Renvoie false si aucune voix française n'est disponible. */

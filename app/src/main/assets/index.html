@@ -65,6 +65,10 @@ textarea{width:100%;min-height:70px;font:16px "Nunito Sans",sans-serif;border-ra
 .del{background:none;border:0;color:var(--mute);font:600 14px "Nunito Sans",sans-serif;cursor:pointer;padding:6px 0;min-height:36px;text-align:left}
 .del.sure{color:#d6453a}
 .status{font-size:13px;color:var(--mute);margin:6px 0 0}
+.vrow{display:flex;align-items:center;gap:8px;margin:8px 0}.vrow .chip{flex:1;min-height:48px}.vrow .chip[aria-pressed=true]{border-color:var(--sea);box-shadow:inset 0 0 0 2px var(--sea)}
+.vrow .btn{min-height:48px;padding:0 16px}
+.slider{margin:14px 0 4px}.slider label{display:flex;justify-content:space-between;font-weight:600}.slider input{width:100%;height:44px;accent-color:var(--sea)}
+.slider small{display:flex;justify-content:space-between;color:var(--mute);font-size:13px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
 .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
 .seg button{min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 15px "Nunito Sans",sans-serif;cursor:pointer}
@@ -105,6 +109,7 @@ textarea{width:100%;min-height:70px;font:16px "Nunito Sans",sans-serif;border-ra
   <section class="view" id="v-pratiques">
     <div class="hero"><h1>Pratiques</h1><p>Tous les exercices, à lancer quand tu veux, sans passer par la question du début. Chacun s'appuie sur une étude, citée sous sa description.</p></div>
     <div id="lib"></div>
+    <div id="voiceBox"></div>
   </section>
 
   <section class="view" id="v-carnet">
@@ -223,6 +228,7 @@ function show(){
   document.querySelectorAll('nav.tabs a').forEach(a=>{if(a.dataset.v===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   if(v==='carnet')renderCarnet();
   if(v==='detection')renderDet();
+  if(v==='pratiques')renderVoice();
   window.scrollTo(0,0);
 }
 addEventListener('hashchange',show);
@@ -393,7 +399,7 @@ function checkLaunch(){
   if(!A)return;const l=J(A.consumeLaunch(),{});
   if(l.tech){const tid=T(l.tech)?l.tech:'soupir';location.hash='#maintenant';flow={before:null,sit:null,tech:tid};startRun(T(tid),false,l.alert||null)}
 }
-window.souffleResume=()=>{checkLaunch();const h=location.hash.slice(1);if(h==='detection')renderDet();if(h==='carnet')renderCarnet()};
+window.souffleResume=()=>{checkLaunch();const h=location.hash.slice(1);if(h==='detection')renderDet();if(h==='pratiques')renderVoice();if(h==='carnet')renderCarnet()};
 
 /* ---------- stockage (sur le téléphone uniquement) ---------- */
 let EPS=[];
@@ -440,6 +446,42 @@ function alertsHtml(AL){
   <p class="status">${rated.length?`${ok} sur ${rated.length} jugées justes. Si elles tombent souvent à côté, baisse la sensibilité dans l'onglet Détection.`:'Dis pour chaque alerte si elle tombait juste : c\'est ce qui permettra de régler la détection.'}</p>
   ${AL.slice(0,40).map(a=>`<div class="ep"><div><div class="when">${esc(fmt(a.ts))}</div><div class="what">${esc(kindTxt[a.kind]||'')}</div></div><div></div>
   <div class="verd"><button data-a="${esc(a.id)}" data-v="juste" aria-pressed="${a.verdict==='juste'}">Bien vu</button><button data-a="${esc(a.id)}" data-v="faux" aria-pressed="${a.verdict==='faux'}">Pas stressé</button></div></div>`).join('')}`;
+}
+
+/* ---------- voix du guide ---------- */
+const SAMPLE='Inspire doucement. Retiens. Expire lentement.';
+const PRESETS=[['Douce et posée',0.8,0.9],['Normale',1,1]];
+let voiceTries=0;
+function renderVoice(){
+  const box=$('#voiceBox');if(!box||!A||!A.voices)return;
+  const v=J(A.voices(),{});
+  if(!v.ready){
+    box.innerHTML='<h3 class="cat">Voix du guide</h3><div class="card"><p>La voix du téléphone se prépare…</p></div>';
+    if(voiceTries++<5)setTimeout(renderVoice,800);return;
+  }
+  const L='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  const list=(v.list||[]).map((x,i)=>`<div class="vrow"><button class="chip" data-v="${esc(x.name)}" aria-pressed="${x.name===v.current}">Voix ${L[i]||i+1}${x.country&&x.country!=='FR'?' ('+esc(x.country==='CA'?'Canada':x.country)+')':''}${x.net?' · en ligne':''}</button><button class="btn ghost" data-t="${esc(x.name)}">Écouter</button></div>`).join('');
+  box.innerHTML=`<h3 class="cat">Voix du guide</h3>
+  <div class="card">
+    <p>Choisis la voix qui te plaît : appuie sur « Écouter » pour l'entendre, puis sur son nom pour la garder. Android ne dit pas si une voix est féminine ou masculine : il faut écouter.</p>
+    ${list||'<p class="ko">Aucune voix française trouvée.</p>'}
+    <div class="row">${PRESETS.map((p,i)=>`<button class="btn ghost" data-p="${i}">${p[0]}</button>`).join('')}</div>
+    <div class="slider"><label for="vRate">Vitesse <span id="vRateV"></span></label><input type="range" id="vRate" min="0.6" max="1.1" step="0.05" value="${v.rate}"><small><span>plus lent</span><span>plus rapide</span></small></div>
+    <div class="slider"><label for="vPitch">Ton <span id="vPitchV"></span></label><input type="range" id="vPitch" min="0.7" max="1.2" step="0.05" value="${v.pitch}"><small><span>plus grave</span><span>plus aigu</span></small></div>
+    <div class="row"><button class="btn" id="vTest">Écouter avec ces réglages</button></div>
+    <p class="status" style="margin-top:14px">Il y a peu de voix ? Tu peux en installer d'autres, gratuites : Réglages de synthèse vocale, puis le moteur Google, puis « Installer des données vocales », Français.</p>
+    <div class="row"><button class="link" id="vMore">Installer d'autres voix</button></div>
+  </div>`;
+  const rate=$('#vRate'),pitch=$('#vPitch');
+  const lab=()=>{$('#vRateV').textContent=Math.round(rate.value*100)+' %';$('#vPitchV').textContent=Math.round(pitch.value*100)+' %'};lab();
+  const save=()=>{try{A.setVoiceParams(parseFloat(rate.value),parseFloat(pitch.value))}catch(e){}lab()};
+  rate.addEventListener('input',lab);pitch.addEventListener('input',lab);
+  rate.addEventListener('change',save);pitch.addEventListener('change',save);
+  box.querySelectorAll('[data-v]').forEach(b=>b.addEventListener('click',()=>{A.setVoice(b.dataset.v);A.speak(SAMPLE);renderVoice()}));
+  box.querySelectorAll('[data-t]').forEach(b=>b.addEventListener('click',()=>{const keep=v.current;A.setVoice(b.dataset.t);A.speak(SAMPLE);if(keep)setTimeout(()=>A.setVoice(keep),4000)}));
+  box.querySelectorAll('[data-p]').forEach(b=>b.addEventListener('click',()=>{const p=PRESETS[+b.dataset.p];rate.value=p[1];pitch.value=p[2];save();A.speak(SAMPLE)}));
+  $('#vTest').addEventListener('click',()=>{save();A.speak(SAMPLE)});
+  $('#vMore').addEventListener('click',()=>A.openTtsSettings());
 }
 
 /* ---------- détection ---------- */
