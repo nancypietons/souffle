@@ -3,6 +3,8 @@ package fr.nancypietons.souffle;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
+import android.os.PowerManager;
+import android.view.WindowManager;
 import android.provider.Settings;
 import android.speech.tts.TextToSpeech;
 import android.webkit.JavascriptInterface;
@@ -59,6 +61,8 @@ public class Bridge {
             o.put("notif", Detector.hasNotif(act));
             o.put("enabled", Detector.prefs(act).getBoolean("enabled", false));
             o.put("sens", Detector.prefs(act).getInt("sens", 1));
+            PowerManager pm = (PowerManager) act.getSystemService(android.content.Context.POWER_SERVICE);
+            o.put("battery", pm != null && pm.isIgnoringBatteryOptimizations(act.getPackageName()));
             o.put("last", Detector.prefs(act).getString("lastCheck", ""));
             o.put("version", act.getPackageManager().getPackageInfo(act.getPackageName(), 0).versionName);
         } catch (Exception ignored) {}
@@ -93,6 +97,29 @@ public class Bridge {
                 .putExtra(Settings.EXTRA_APP_PACKAGE, act.getPackageName())
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         act.startActivity(i);
+    }
+
+    /** Garde l'écran allumé pendant un exercice, pour qu'il ne s'arrête pas en cours. */
+    @JavascriptInterface
+    public void keepAwake(boolean on) {
+        act.runOnUiThread(() -> {
+            if (on) act.getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            else act.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        });
+    }
+
+    /** Demande à Android de ne pas mettre Souffle en sommeil, pour que la détection continue. */
+    @JavascriptInterface
+    @SuppressWarnings("BatteryLife")
+    public void openBatterySettings() {
+        try {
+            Intent i = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                    Uri.parse("package:" + act.getPackageName())).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            act.startActivity(i);
+        } catch (Exception e) {
+            Intent i = new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            act.startActivity(i);
+        }
     }
 
     @JavascriptInterface

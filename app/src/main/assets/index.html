@@ -288,6 +288,16 @@ function showSnd(){$('#sndBtn').textContent=SND_LABEL[SND]}
 $('#sndBtn').addEventListener('click',()=>{SND={voix:'tons',tons:'off',off:'voix'}[SND];try{localStorage.setItem('souffle-son',SND)}catch(e){}showSnd();if(SND==='off')hush();else{audio();cue(SND==='voix'?'Son activé':'','in')}});
 showSnd();
 
+/* ---------- écran allumé pendant un exercice ---------- */
+let wakeLock=null;
+function awake(on){
+  try{if(A&&A.keepAwake){A.keepAwake(!!on);return}}catch(e){}
+  try{
+    if(on&&navigator.wakeLock){navigator.wakeLock.request('screen').then(l=>{wakeLock=l}).catch(()=>{})}
+    else if(!on&&wakeLock){wakeLock.release();wakeLock=null}
+  }catch(e){}
+}
+
 /* ---------- moteur de pratique ---------- */
 let timers=[],running=null;
 function clearT(){timers.forEach(clearTimeout);timers=[]}
@@ -295,7 +305,7 @@ function totalSec(t){return t.kind==='breath'?t.cycles*t.ph.reduce((a,p)=>a+p.s,
 function startRun(t,fromCheck,alertId){
   if(running)finishSilently();
   running={t,fromCheck,alert:alertId||null,start:Date.now()};
-  $('#runName').textContent=t.name;$('#runBar').style.width='0';audio();showSnd();
+  $('#runName').textContent=t.name;$('#runBar').style.width='0';audio();showSnd();awake(true);
   $('#runFoot').innerHTML='<button class="btn ghost" id="runStop">Arrêter</button>';
   $('#runStop').addEventListener('click',()=>finish(true));
   $('#run').classList.add('on');
@@ -328,7 +338,7 @@ function runSteps(t){
   step();
 }
 function finish(stopped){
-  clearT();if(!running)return;hush();if(!stopped&&SND!=='off')tone('end');
+  clearT();if(!running)return;hush();awake(false);if(!stopped&&SND!=='off')tone('end');
   const {t,fromCheck,alert}=running;$('#runBar').style.width='100%';
   const askAlert=alert&&A?`<p style="margin:0 0 6px">L'alerte tombait juste&nbsp;?</p><div class="verd" id="verd" style="justify-content:center;margin-bottom:18px"><button data-v="juste">Oui, j'étais stressé</button><button data-v="faux">Non, pas vraiment</button></div>`:'';
   $('#runBody').innerHTML=`<div class="after" style="width:100%;max-width:480px">${askAlert}<h2>${stopped?'Arrêté.':'Voilà.'} Et maintenant&nbsp;?</h2><div class="levels" id="lvAfter"></div><textarea id="noteIn" placeholder="Une note, si tu veux (facultatif)"></textarea></div>`;
@@ -344,7 +354,7 @@ function finish(stopped){
     await saveEp(ep);closeRun();
   });
 }
-function closeRun(){running=null;clearT();hush();$('#run').classList.remove('on');$('#sitBox').hidden=true;$('#propBox').hidden=true;flow={before:null,sit:null,tech:null}}
+function closeRun(){running=null;clearT();hush();awake(false);$('#run').classList.remove('on');$('#sitBox').hidden=true;$('#propBox').hidden=true;flow={before:null,sit:null,tech:null}}
 function finishSilently(){running=null;clearT()}
 /* retour Android : ferme la pratique en cours au lieu de quitter */
 window.souffleBack=()=>{if($('#run').classList.contains('on')){closeRun();return true}if(location.hash&&location.hash!=='#maintenant'){location.hash='#maintenant';return true}return false};
@@ -422,12 +432,16 @@ function renderDet(){
     <p style="margin-top:16px">Sensibilité</p>
     <div class="seg" id="dSens">${SENS.map((n,i)=>`<button data-s="${i}" aria-pressed="${st.sens===i}">${n}</button>`).join('')}</div>
     <p class="status">Douce : peu d'alertes, au moins 2 h d'écart. Attentive : plus d'alertes, au moins 1 h d'écart.</p></div>
+  <div class="card"><h3>4. Fonctionnement en arrière-plan</h3>
+    <p>${st.battery?'<span class="ok">Autorisé.</span> Android laisse Souffle vérifier même quand le téléphone est en veille.':'<span class="ko">Limité.</span> Pour économiser la batterie, Android peut endormir Souffle quand le téléphone est en veille, et la détection s\'arrête. Autorise Souffle à fonctionner en arrière-plan.'}</p>
+    ${st.battery?'':'<div class="row"><button class="btn" id="dBatt">Autoriser</button></div>'}</div>
   <div class="card"><h3>Dernière mesure</h3><p id="dLine"></p>
     <div class="row"><button class="btn ghost" id="dNow" ${st.usage?'':'disabled'}>Mesurer maintenant</button></div></div>
   <p class="note">Les signaux : passer très vite d'une application à l'autre (comparé à ta moyenne personnelle), déverrouiller souvent le téléphone, l'utiliser longtemps la nuit. Ce sont des hypothèses, pas des preuves. Les alertes que tu notes dans le Carnet servent à vérifier si elles tombent juste. Version ${esc(st.version||'')}.</p>`;
   $('#dLine').textContent=line;
   const on=(id,f)=>{const e=$(id);if(e)e.addEventListener('click',f)};
   on('#dUsage',()=>A.openUsageSettings());
+  on('#dBatt',()=>A.openBatterySettings());
   on('#dNotif',()=>A.requestNotif());
   on('#dNotifSet',()=>A.openNotifSettings());
   on('#dTest',()=>{A.testAlert();$('#dTest').textContent='Envoyée. Regarde tes notifications.'});
